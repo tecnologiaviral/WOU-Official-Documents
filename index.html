@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Documentos Oficiales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+            flex-direction: column;
+        }
+        .container {
+            background-color: #161b22;
+            padding: 3rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+        .header-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .header-section img {
+            height: 60px;
+        }
+        .header-section h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #56C682;
+        }
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        .input-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .input-field label {
+            font-weight: 500;
+            color: #c9d1d9;
+        }
+        .input-field input {
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: #c9d1d9;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .input-field input:focus {
+            outline: none;
+            border-color: #56C682;
+            box-shadow: 0 0 0 3px rgba(86, 198, 130, 0.3);
+        }
+        .id-input-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .id-input-group input:first-child {
+            flex-grow: 1;
+        }
+        .id-input-group input:last-child {
+            width: 70px;
+        }
+        .form-actions {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-primary {
+            background-color: #56C682;
+            color: #0d1117;
+        }
+        .btn-primary:hover {
+            background-color: #4CAF6C;
+        }
+        .btn-secondary {
+            background-color: #30363d;
+            color: #c9d1d9;
+        }
+        .btn-secondary:hover {
+            background-color: #484e58;
+        }
+        .language-switcher {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .lang-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+            background-color: transparent;
+            color: #c9d1d9;
+            border: 2px solid transparent;
+        }
+        .lang-btn.active {
+            border-color: #56C682;
+            color: #56C682;
+        }
+        .lang-btn:hover {
+            opacity: 0.8;
+        }
+        .sun-icon {
+            cursor: pointer;
+            width: 24px;
+            height: 24px;
+        }
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            z-index: 1000;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+        .message-box p {
+            margin: 0 0 1rem 0;
+            color: #c9d1d9;
+        }
+        .message-box button {
+            background-color: #56C682;
+            color: #0d1117;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+        }
+        
+        .document-container {
+            display: none;
+        }
+
+        /* --- PRINT STYLES --- */
+        @media print {
+            body {
+                background-color: #fff;
+                color: #000;
+                display: block;
+                height: 100%;
+                margin: 0;
+            }
+            .container, .language-switcher, .theme-switcher, .message-box {
+                display: none;
+            }
+            .document-container {
+                display: block;
+            }
+            .document {
+                width: 21cm;
+                min-height: 29.7cm;
+                margin: 0;
+                padding: 1.5cm;
+                box-sizing: border-box;
+                border: none;
+                page-break-after: always;
+            }
+            .document:last-child {
+                page-break-after: avoid;
+            }
+            .document * {
+                color: #000 !important;
+                background-color: transparent !important;
+            }
+        }
+        
+        /* General Document Styles */
+        .document {
+            font-family: Arial, sans-serif;
+            width: 21cm;
+            min-height: 29.7cm;
+            margin: 2cm auto;
+            padding: 1.5cm;
+            border: 1px solid #ddd;
+            page-break-after: always;
+            box-sizing: border-box;
+            background-color: #fff;
+            color: #000;
+        }
+        .header-doc {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo-doc {
+            width: 120px;
+            margin-bottom: 10px;
+        }
+        .university-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #006747;
+            margin: 0;
+        }
+        .document-title {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin: 25px 0;
+            color: #006747;
+            text-transform: uppercase;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .info-table td {
+            padding: 8px;
+            vertical-align: top;
+        }
+        .label {
+            font-weight: bold;
+            width: 30%;
+        }
+        .photo-placeholder {
+            width: 120px;
+            height: 150px;
+            border: 1px dashed #999;
+            display: inline-block;
+            margin-left: 20px;
+            vertical-align: top;
+        }
+        .barcode-placeholder {
+            width: 200px;
+            height: 50px;
+            border: 1px solid #000;
+            margin-top: 20px;
+            background: repeating-linear-gradient(45deg, #fff, #fff 10px, #eee 10px, #eee 20px);
+        }
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .schedule-table th, .schedule-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: center;
+        }
+        .schedule-table th {
+            background-color: #006747;
+            color: white;
+        }
+        .notes {
+            font-size: 12px;
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-left: 4px solid #006747;
+        }
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .receipt-table th, .receipt-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .receipt-table th {
+            background-color: #006747;
+            color: white;
+        }
+        .total-row {
+            font-weight: bold;
+        }
+        .signature-area {
+            margin-top: 40px;
+            text-align: right;
+        }
+        .signature-line {
+            width: 250px;
+            border-top: 1px solid #000;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .stamp-area {
+            width: 100px;
+            height: 100px;
+            border: 2px dashed #006747;
+            display: inline-block;
+            margin-left: 30px;
+            vertical-align: top;
+        }
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            margin-top: 30px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="flex justify-end">
+            <svg class="sun-icon text-white" onclick="toggleTheme()" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </div>
+        <div class="header-section">
+            <img src="https://wou.edu/images/WesternOregonUniversity-logo.jpg" alt="WOU Logo" class="h-16">
+            <h1 class="text-green-500 text-3xl font-bold mt-2">Generador de Comprobante</h1>
+        </div>
+
+        <div class="input-group">
+            <div class="input-field">
+                <label for="firstName" id="label-firstName">Ingresa tu Nombre</label>
+                <input type="text" id="firstName" placeholder="Ej: Juan">
+            </div>
+            <div class="input-field">
+                <label for="lastName" id="label-lastName">Ingresa tu Apellido</label>
+                <input type="text" id="lastName" placeholder="Ej: Pérez">
+            </div>
+        </div>
+
+        <div class="input-field mt-4">
+            <label for="studentId" id="label-studentId">Ingresa los últimos 2 dígitos de tu ID</label>
+            <div class="id-input-group">
+                <input type="text" id="studentIdPrefix" placeholder="Ej: 9876543" disabled value="9876543">
+                <input type="text" id="studentIdSuffix" placeholder="Ej: 86" maxlength="2">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" onclick="generateDocuments()">
+                <span id="btn-generate-text">Generar Comprobante</span>
+            </button>
+            <button class="btn btn-secondary" onclick="window.location.reload()">
+                <span id="btn-reload-text">Recargar</span>
+            </button>
+        </div>
+
+        <div class="language-switcher">
+            <button class="lang-btn active" data-lang="es">MX Español</button>
+            <button class="lang-btn" data-lang="en">US English</button>
+            <button class="lang-btn" data-lang="pt">BR Português</button>
+        </div>
+    </div>
+    
+    <!-- Custom Message Box -->
+    <div id="message-box" class="message-box">
+        <p id="message-text"></p>
+        <button onclick="hideMessageBox()">OK</button>
+    </div>
+
+    <!-- Document Section (hidden by default) -->
+    <div id="document-section" class="document-container">
+        <!-- Document 1: Academic Credential -->
+        <div id="doc1" class="document">
+            <div class="header-doc">
+                <img src="https://wou.edu/images/WesternOregonUniversity-logo.jpg" alt="WOU Logo" class="logo-doc">
+                <h1 class="university-name">Western Oregon University</h1>
+            </div>
+            <h2 class="document-title" id="doc1-title">Credencial Académica</h2>
+            <table class="info-table">
+                <tr>
+                    <td class="label" id="doc1-label-name">Nombre del Estudiante:</td>
+                    <td id="doc1-student-name"></td>
+                    <td rowspan="6">
+                        <div class="photo-placeholder" id="doc1-photo">[Foto]</div>
+                        <div class="barcode-placeholder"></div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-id">ID del Estudiante:</td>
+                    <td id="doc1-student-id"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-major">Especialidad:</td>
+                    <td id="doc1-major"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-level">Nivel:</td>
+                    <td id="doc1-level"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-campus">Campus:</td>
+                    <td id="doc1-campus"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-issue">Fecha de Emisión:</td>
+                    <td id="doc1-issue-date"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc1-label-expiration">Fecha de Vencimiento:</td>
+                    <td id="doc1-expiration-date"></td>
+                </tr>
+            </table>
+            <div class="footer" id="doc1-footer">
+                Western Oregon University • 345 Monmouth Ave N, Monmouth, OR 97361
+            </div>
+        </div>
+    
+        <!-- Document 2: Class Schedule Spring 2025 -->
+        <div id="doc2" class="document">
+            <div class="header-doc">
+                <img src="https://wou.edu/images/WesternOregonUniversity-logo.jpg" alt="WOU Logo" class="logo-doc">
+                <h1 class="university-name">Western Oregon University</h1>
+            </div>
+            <h2 class="document-title" id="doc2-title">Horario de Clases – Primavera 2025</h2>
+            <table class="info-table">
+                <tr>
+                    <td class="label" id="doc2-label-name">Nombre del Estudiante:</td>
+                    <td id="doc2-student-name"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc2-label-id">ID del Estudiante:</td>
+                    <td id="doc2-student-id"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc2-label-program">Programa:</td>
+                    <td id="doc2-program"></td>
+                </tr>
+            </table>
+            <table class="schedule-table">
+                <thead>
+                    <tr>
+                        <th id="doc2-th-time">Hora</th>
+                        <th id="doc2-th-monday">Lunes</th>
+                        <th id="doc2-th-tuesday">Martes</th>
+                        <th id="doc2-th-wednesday">Miércoles</th>
+                        <th id="doc2-th-thursday">Jueves</th>
+                        <th id="doc2-th-friday">Viernes</th>
+                    </tr>
+                </thead>
+                <tbody id="doc2-tbody"></tbody>
+            </table>
+            <div class="notes" id="doc2-notes">
+                <strong>Notas:</strong> Las secciones de laboratorio son obligatorias. El semestre comienza el 6 de enero de 2025. Los exámenes finales están programados del 12 al 16 de mayo de 2025. El horario está sujeto a cambios con la aprobación del departamento.
+            </div>
+            <div class="footer" id="doc2-footer">
+                Oficina de Registro • Western Oregon University • registrar@wou.edu • (503) 838-8321
+            </div>
+        </div>
+    
+        <!-- Document 3: Tuition Receipt Spring 2025 -->
+        <div id="doc3" class="document">
+            <div class="header-doc">
+                <img src="https://wou.edu/images/WesternOregonUniversity-logo.jpg" alt="WOU Logo" class="logo-doc">
+                <h1 class="university-name">Western Oregon University</h1>
+            </div>
+            <h2 class="document-title" id="doc3-title">Recibo de Matrícula – Primavera 2025</h2>
+            <table class="info-table">
+                <tr>
+                    <td class="label" id="doc3-label-name">Nombre del Estudiante:</td>
+                    <td id="doc3-student-name"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc3-label-id">ID del Estudiante:</td>
+                    <td id="doc3-student-id"></td>
+                </tr>
+                <tr>
+                    <td class="label" id="doc3-label-receipt">Fecha del Recibo:</td>
+                    <td id="doc3-receipt-date"></td>
+                </tr>
+            </table>
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th id="doc3-th-description">Descripción</th>
+                        <th id="doc3-th-amount">Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody id="doc3-tbody"></tbody>
+            </table>
+            <div class="signature-area">
+                <p id="doc3-signature-label">Firma del Registrador:</p>
+                <div class="signature-line"></div>
+                <div class="stamp-area" id="doc3-stamp">[Sello Oficial]</div>
+            </div>
+            <div class="footer" id="doc3-footer">
+                Pago procesado y verificado • Oficina del Tesorero de Western Oregon University
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const translations = {
+            es: {
+                title: 'Generador de Comprobante',
+                firstName: 'Ingresa tu Nombre',
+                lastName: 'Ingresa tu Apellido',
+                studentId: 'Ingresa los últimos 2 dígitos de tu ID',
+                firstNamePlaceholder: 'Ej: Juan',
+                lastNamePlaceholder: 'Ej: Pérez',
+                studentIdPlaceholder: 'Ej: 86',
+                generateBtn: 'Generar Comprobante',
+                reloadBtn: 'Recargar App',
+                validationMessage: 'Por favor, ingresa tu nombre, apellido y los dos últimos dígitos de tu ID.',
+                doc1: {
+                    title: 'Credencial Académica',
+                    labels: {
+                        name: 'Nombre del Estudiante:',
+                        id: 'ID del Estudiante:',
+                        major: 'Especialidad:',
+                        level: 'Nivel:',
+                        campus: 'Campus:',
+                        issue: 'Fecha de Emisión:',
+                        expiration: 'Fecha de Vencimiento:'
+                    },
+                    photo: '[Foto]',
+                    footer: 'Western Oregon University • 345 Monmouth Ave N, Monmouth, OR 97361'
+                },
+                doc2: {
+                    title: 'Horario de Clases – Primavera 2025',
+                    labels: {
+                        name: 'Nombre del Estudiante:',
+                        id: 'ID del Estudiante:',
+                        program: 'Programa:'
+                    },
+                    tableHeaders: {
+                        time: 'Hora',
+                        monday: 'Lunes',
+                        tuesday: 'Martes',
+                        wednesday: 'Miércoles',
+                        thursday: 'Jueves',
+                        friday: 'Viernes'
+                    },
+                    notes: 'Notas: Las secciones de laboratorio son obligatorias. El semestre comienza el 6 de enero de 2025. Los exámenes finales están programados del 12 al 16 de mayo de 2025. El horario está sujeto a cambios con la aprobación del departamento.',
+                    footer: 'Oficina de Registro • Western Oregon University • registrar@wou.edu • (503) 838-8321'
+                },
+                doc3: {
+                    title: 'Recibo de Matrícula – Primavera 2025',
+                    labels: {
+                        name: 'Nombre del Estudiante:',
+                        id: 'ID del Estudiante:',
+                        receipt: 'Fecha del Recibo:'
+                    },
+                    tableHeaders: {
+                        description: 'Descripción',
+                        amount: 'Cantidad'
+                    },
+                    signature: 'Firma del Registrador:',
+                    stamp: '[Sello Oficial]',
+                    footer: 'Pago procesado y verificado • Oficina del Tesorero de Western Oregon University'
+                }
+            },
+            en: {
+                title: 'Proof Generator',
+                firstName: 'Enter your First Name',
+                lastName: 'Enter your Last Name',
+                studentId: 'Enter the last 2 digits of your ID',
+                firstNamePlaceholder: 'Ex: John',
+                lastNamePlaceholder: 'Ex: Smith',
+                studentIdPlaceholder: 'Ex: 86',
+                generateBtn: 'Generate Proof',
+                reloadBtn: 'Reload App',
+                validationMessage: 'Please enter your first name, last name, and the last two digits of your ID.',
+                doc1: {
+                    title: 'Academic Credential',
+                    labels: {
+                        name: 'Student Name:',
+                        id: 'Student ID:',
+                        major: 'Major:',
+                        level: 'Level:',
+                        campus: 'Campus:',
+                        issue: 'Issue Date:',
+                        expiration: 'Expiration Date:'
+                    },
+                    photo: '[Photo]',
+                    footer: 'Western Oregon University • 345 Monmouth Ave N, Monmouth, OR 97361'
+                },
+                doc2: {
+                    title: 'Class Schedule – Spring 2025',
+                    labels: {
+                        name: 'Student Name:',
+                        id: 'Student ID:',
+                        program: 'Program:'
+                    },
+                    tableHeaders: {
+                        time: 'Time',
+                        monday: 'Monday',
+                        tuesday: 'Tuesday',
+                        wednesday: 'Wednesday',
+                        thursday: 'Thursday',
+                        friday: 'Friday'
+                    },
+                    notes: 'Notes: Lab sections are mandatory. Term begins January 6, 2025. Final exams scheduled May 12–16, 2025. Schedule subject to change with departmental approval.',
+                    footer: 'Registrar’s Office • Western Oregon University • registrar@wou.edu • (503) 838-8321'
+                },
+                doc3: {
+                    title: 'Tuition Receipt – Spring 2025',
+                    labels: {
+                        name: 'Student Name:',
+                        id: 'Student ID:',
+                        receipt: 'Receipt Date:'
+                    },
+                    tableHeaders: {
+                        description: 'Description',
+                        amount: 'Amount'
+                    },
+                    signature: 'Registrar\'s Signature:',
+                    stamp: '[Official Seal]',
+                    footer: 'Payment processed and verified • Western Oregon University Bursar’s Office'
+                }
+            },
+            pt: {
+                title: 'Gerador de Comprovante',
+                firstName: 'Digite seu Nome',
+                lastName: 'Digite seu Sobrenome',
+                studentId: 'Digite os últimos 2 dígitos do seu ID',
+                firstNamePlaceholder: 'Ex: João',
+                lastNamePlaceholder: 'Ex: Silva',
+                studentIdPlaceholder: 'Ex: 86',
+                generateBtn: 'Gerar Comprovante',
+                reloadBtn: 'Recarregar App',
+                validationMessage: 'Por favor, digite seu nome, sobrenome e os dois últimos dígitos do seu ID.',
+                doc1: {
+                    title: 'Credencial Acadêmica',
+                    labels: {
+                        name: 'Nome do Aluno:',
+                        id: 'ID do Aluno:',
+                        major: 'Curso:',
+                        level: 'Nível:',
+                        campus: 'Campus:',
+                        issue: 'Data de Emissão:',
+                        expiration: 'Data de Vencimento:'
+                    },
+                    photo: '[Foto]',
+                    footer: 'Western Oregon University • 345 Monmouth Ave N, Monmouth, OR 97361'
+                },
+                doc2: {
+                    title: 'Horário de Aulas – Primavera 2025',
+                    labels: {
+                        name: 'Nome do Aluno:',
+                        id: 'ID do Aluno:',
+                        program: 'Programa:'
+                    },
+                    tableHeaders: {
+                        time: 'Horário',
+                        monday: 'Segunda',
+                        tuesday: 'Terça',
+                        wednesday: 'Quarta',
+                        thursday: 'Quinta',
+                        friday: 'Sexta'
+                    },
+                    notes: 'Observações: As seções de laboratório são obrigatórias. O semestre começa em 6 de janeiro de 2025. Los exámenes finales están programados del 12 al 16 de mayo de 2025. El horario está sujeto a cambios con la aprobación del departamento.',
+                    footer: 'Escritório de Registro • Western Oregon University • registrar@wou.edu • (503) 838-8321'
+                },
+                doc3: {
+                    title: 'Recibo de Matrícula – Primavera 2025',
+                    labels: {
+                        name: 'Nome do Aluno:',
+                        id: 'ID do Aluno:',
+                        receipt: 'Data do Recibo:'
+                    },
+                    tableHeaders: {
+                        description: 'Descrição',
+                        amount: 'Valor'
+                    },
+                    signature: 'Assinatura do Registrador:',
+                    stamp: '[Selo Oficial]',
+                    footer: 'Pagamento processado e verificado • Escritório do Tesoureiro da Western Oregon University'
+                }
+            }
+        };
+
+        let currentLang = 'es';
+
+        const updateUI = () => {
+            const t = translations[currentLang];
+            document.title = t.title;
+            document.querySelector('h1').textContent = t.title;
+            document.getElementById('label-firstName').textContent = t.firstName;
+            document.getElementById('label-lastName').textContent = t.lastName;
+            document.getElementById('label-studentId').textContent = t.studentId;
+            document.getElementById('firstName').placeholder = t.firstNamePlaceholder;
+            document.getElementById('lastName').placeholder = t.lastNamePlaceholder;
+            document.getElementById('studentIdSuffix').placeholder = t.studentIdPlaceholder;
+            document.getElementById('btn-generate-text').textContent = t.generateBtn;
+            document.getElementById('btn-reload-text').textContent = t.reloadBtn;
+
+            document.getElementById('doc1-title').textContent = t.doc1.title;
+            document.getElementById('doc1-label-name').textContent = t.doc1.labels.name;
+            document.getElementById('doc1-label-id').textContent = t.doc1.labels.id;
+            document.getElementById('doc1-label-major').textContent = t.doc1.labels.major;
+            document.getElementById('doc1-label-level').textContent = t.doc1.labels.level;
+            document.getElementById('doc1-label-campus').textContent = t.doc1.labels.campus;
+            document.getElementById('doc1-label-issue').textContent = t.doc1.labels.issue;
+            document.getElementById('doc1-label-expiration').textContent = t.doc1.labels.expiration;
+            document.getElementById('doc1-photo').textContent = t.doc1.photo;
+            document.getElementById('doc1-footer').textContent = t.doc1.footer;
+
+            document.getElementById('doc2-title').textContent = t.doc2.title;
+            document.getElementById('doc2-label-name').textContent = t.doc2.labels.name;
+            document.getElementById('doc2-label-id').textContent = t.doc2.labels.id;
+            document.getElementById('doc2-label-program').textContent = t.doc2.labels.program;
+            document.getElementById('doc2-th-time').textContent = t.doc2.tableHeaders.time;
+            document.getElementById('doc2-th-monday').textContent = t.doc2.tableHeaders.monday;
+            document.getElementById('doc2-th-tuesday').textContent = t.doc2.tableHeaders.tuesday;
+            document.getElementById('doc2-th-wednesday').textContent = t.doc2.tableHeaders.wednesday;
+            document.getElementById('doc2-th-thursday').textContent = t.doc2.tableHeaders.thursday;
+            document.getElementById('doc2-th-friday').textContent = t.doc2.tableHeaders.friday;
+            document.getElementById('doc2-notes').innerHTML = `<strong>${t.doc2.notes.split(':')[0]}:</strong> ${t.doc2.notes.split(':')[1]}`;
+            document.getElementById('doc2-footer').textContent = t.doc2.footer;
+            
+            document.getElementById('doc3-title').textContent = t.doc3.title;
+            document.getElementById('doc3-label-name').textContent = t.doc3.labels.name;
+            document.getElementById('doc3-label-id').textContent = t.doc3.labels.id;
+            document.getElementById('doc3-label-receipt').textContent = t.doc3.labels.receipt;
+            document.getElementById('doc3-th-description').textContent = t.doc3.tableHeaders.description;
+            document.getElementById('doc3-th-amount').textContent = t.doc3.tableHeaders.amount;
+            document.getElementById('doc3-signature-label').textContent = t.doc3.signature;
+            document.getElementById('doc3-stamp').textContent = t.doc3.stamp;
+            document.getElementById('doc3-footer').textContent = t.doc3.footer;
+
+            // Update language buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                if (btn.dataset.lang === currentLang) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        };
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentLang = btn.dataset.lang;
+                updateUI();
+            });
+        });
+
+        // Initial UI update
+        updateUI();
+
+        function showMessageBox(message) {
+            const messageBox = document.getElementById('message-box');
+            document.getElementById('message-text').textContent = message;
+            messageBox.style.display = 'block';
+        }
+
+        function hideMessageBox() {
+            const messageBox = document.getElementById('message-box');
+            messageBox.style.display = 'none';
+        }
+
+        function generateRandomData(lang) {
+            const classes = {
+                es: [
+                    'MKT 310 - Marketing Digital', 'BUS 210 - Principios de Contabilidad', 'PSY 202 - Psicología Introductoria',
+                    'MA 211 - Cálculo I', 'SCI 101 - Biología General', 'CH 222 - Química Orgánica'
+                ],
+                en: [
+                    'MKT 310 - Digital Marketing', 'BUS 210 - Accounting Principles', 'PSY 202 - Introductory Psychology',
+                    'MA 211 - Calculus I', 'SCI 101 - General Biology', 'CH 222 - Organic Chemistry'
+                ],
+                pt: [
+                    'MKT 310 - Marketing Digital', 'BUS 210 - Princípios de Contabilidade', 'PSY 202 - Psicologia Introdutória',
+                    'MA 211 - Cálculo I', 'SCI 101 - Biologia Geral', 'CH 222 - Química Orgânica'
+                ]
+            };
+            
+            const majors = {
+                es: ['Marketing', 'Ciencias de la Computación', 'Psicología', 'Ingeniería Civil', 'Medicina'],
+                en: ['Marketing', 'Computer Science', 'Psychology', 'Civil Engineering', 'Medicine'],
+                pt: ['Marketing', 'Ciência da Computação', 'Psicologia', 'Engenharia Civil', 'Medicina']
+            };
+
+            const randomClasses = classes[lang].sort(() => 0.5 - Math.random()).slice(0, 4);
+            const randomMajor = majors[lang][Math.floor(Math.random() * majors[lang].length)];
+
+            return {
+                classes: randomClasses,
+                major: randomMajor,
+                receiptItems: [
+                    { desc: 'Tuition (12 credits)', amount: (Math.random() * (6000 - 5000) + 5000).toFixed(2) },
+                    { desc: 'Student Fees', amount: (Math.random() * (500 - 400) + 400).toFixed(2) },
+                    { desc: 'Technology Fee', amount: (Math.random() * (100 - 50) + 50).toFixed(2) },
+                    { desc: 'Lab Fees', amount: (Math.random() * (200 - 100) + 100).toFixed(2) }
+                ]
+            };
+        }
+
+        function generateDocuments() {
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const studentIdSuffix = document.getElementById('studentIdSuffix').value.trim();
+            const studentIdPrefix = '9876543';
+
+            const t = translations[currentLang];
+
+            if (!firstName || !lastName || studentIdSuffix.length !== 2) {
+                showMessageBox(t.validationMessage);
+                return;
+            }
+
+            const fullName = `${firstName} ${lastName}`;
+            const fullStudentId = studentIdPrefix + studentIdSuffix;
+            const today = new Date();
+            const issueDate = today.toLocaleDateString('en-US');
+            const expirationDate = new Date(today.setFullYear(today.getFullYear() + 2)).toLocaleDateString('en-US');
+
+            const randomData = generateRandomData(currentLang);
+            const classSchedule = randomData.classes;
+            const receiptItems = randomData.receiptItems;
+            const totalCharges = receiptItems.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+            
+            // Generate a random Pell Grant, Scholarship, and Payment that sum up to the total charges
+            let balanceToCover = totalCharges;
+            let payments = [];
+
+            // Pell Grant: up to 60% of total
+            let pellGrant = Math.random() * 0.6 * balanceToCover;
+            balanceToCover -= pellGrant;
+            payments.push({ desc: 'Pell Grant (Federal)', amount: pellGrant });
+
+            // Scholarship: up to 40% of remaining balance
+            let scholarship = Math.random() * 0.4 * balanceToCover;
+            balanceToCover -= scholarship;
+            payments.push({ desc: 'WOU Merit Scholarship', amount: scholarship });
+
+            // Final Payment: covers the rest
+            payments.push({ desc: `Payment (Card Ending ${Math.floor(Math.random() * 9000) + 1000})`, amount: balanceToCover });
+
+            // Populate Document 1 (Credential)
+            document.getElementById('doc1-student-name').textContent = fullName;
+            document.getElementById('doc1-student-id').textContent = fullStudentId;
+            document.getElementById('doc1-major').textContent = randomData.major;
+            document.getElementById('doc1-level').textContent = (currentLang === 'es' ? 'Pregrado - Junior' : (currentLang === 'pt' ? 'Graduação - Júnior' : 'Undergraduate - Junior'));
+            document.getElementById('doc1-campus').textContent = 'Monmouth, OR';
+            document.getElementById('doc1-issue-date').textContent = issueDate;
+            document.getElementById('doc1-expiration-date').textContent = expirationDate;
+
+            // Populate Document 2 (Schedule)
+            document.getElementById('doc2-student-name').textContent = fullName;
+            document.getElementById('doc2-student-id').textContent = fullStudentId;
+            document.getElementById('doc2-program').textContent = randomData.major;
+            
+            const scheduleBody = document.getElementById('doc2-tbody');
+            scheduleBody.innerHTML = ''; // Clear previous data
+            const times = ['8:00 AM - 9:50 AM', '10:00 AM - 11:50 AM', '1:00 PM - 2:50 PM', '3:00 PM - 4:50 PM'];
+            const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+            const classBlocks = [
+                [...classSchedule.slice(0, 2), null, null],
+                [...classSchedule.slice(2, 4), null, null],
+                [...classSchedule.slice(0, 2), null, null],
+                [...classSchedule.slice(2, 4), null, null],
+                [null, null]
+            ];
+            
+            times.forEach((time, timeIndex) => {
+                const row = document.createElement('tr');
+                const timeCell = document.createElement('td');
+                timeCell.textContent = time;
+                row.appendChild(timeCell);
+                
+                days.forEach((day, dayIndex) => {
+                    const cell = document.createElement('td');
+                    if (classBlocks[dayIndex] && classBlocks[dayIndex][timeIndex]) {
+                        cell.innerHTML = classBlocks[dayIndex][timeIndex].replace(' - ', '<br/>');
+                    } else {
+                        cell.innerHTML = '—';
+                    }
+                    row.appendChild(cell);
+                });
+                scheduleBody.appendChild(row);
+            });
+
+            // Populate Document 3 (Receipt)
+            document.getElementById('doc3-student-name').textContent = fullName;
+            document.getElementById('doc3-student-id').textContent = fullStudentId;
+            document.getElementById('doc3-receipt-date').textContent = today.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            const receiptBody = document.getElementById('doc3-tbody');
+            receiptBody.innerHTML = ''; // Clear previous data
+
+            receiptItems.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${item.desc}</td><td>$${parseFloat(item.amount).toFixed(2)}</td>`;
+                receiptBody.appendChild(row);
+            });
+
+            const totalChargesRow = document.createElement('tr');
+            totalChargesRow.className = 'total-row';
+            const tableHeaders = translations[currentLang].doc3.tableHeaders;
+            totalChargesRow.innerHTML = `<td><strong>TOTAL DE ${tableHeaders.description.toUpperCase().replace('ÓN', 'IÓNES')}</strong></td><td><strong>$${totalCharges.toFixed(2)}</strong></td>`;
+            receiptBody.appendChild(totalChargesRow);
+
+            payments.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${item.desc}</td><td>-$${parseFloat(item.amount).toFixed(2)}</td>`;
+                receiptBody.appendChild(row);
+            });
+
+            const totalPaymentsRow = document.createElement('tr');
+            totalPaymentsRow.className = 'total-row';
+            totalPaymentsRow.innerHTML = `<td><strong>TOTAL ${translations[currentLang].doc3.labels.receipt.toUpperCase().replace(' FECHA DEL RECIBO:', '')}S & AID</strong></td><td><strong>-$${totalCharges.toFixed(2)}</strong></td>`;
+            receiptBody.appendChild(totalPaymentsRow);
+            
+            const balanceRow = document.createElement('tr');
+            balanceRow.className = 'total-row';
+            balanceRow.style.backgroundColor = '#e8f5e9';
+            balanceRow.innerHTML = `<td><strong>BALANCE DUE</strong></td><td><strong>$0.00</strong></td>`;
+            receiptBody.appendChild(balanceRow);
+
+            // Hide the input form and show the documents
+            document.querySelector('.container').style.display = 'none';
+            document.getElementById('document-section').style.display = 'block';
+
+            // Print the documents
+            window.print();
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('dark-theme');
+            if (body.classList.contains('dark-theme')) {
+                body.style.backgroundColor = '#0d1117';
+                body.style.color = '#c9d1d9';
+            } else {
+                body.style.backgroundColor = '#fff';
+                body.style.color = '#000';
+            }
+        }
+    </script>
+</body>
+</html>
